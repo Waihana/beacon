@@ -294,17 +294,28 @@
       uses: ["Authoritative DNS", "DNS Updates", "CDN/Cache", "Network", "SSL Certificate Provisioning"] },
     { name: "Shopify",    note: "orders and checkout",      affects: "Orders, products and the storefront",  home: "https://www.shopifystatus.com",    url: "https://www.shopifystatus.com/api/v2/summary.json" },
     { name: "Twilio",     note: "calls and texts",          affects: "Phone calls and text messages",        home: "https://status.twilio.com",        url: "https://status.twilio.com/api/v2/summary.json",
+      /* Not "PSTN US1": it reports degraded most days and does not affect us (owner, 2026-11-29). Planned
+         carrier maintenance windows do not colour the row unless an open incident names the part (2026-12-02). */
       uses: ["SMS", "Programmable Messaging API", "SMS Long Code, North America", "Voice, North America",
-             "PSTN US1", "TwiML US1", "Voice REST API US1"] },
-    { name: "Claude",     note: "the assistant",            affects: "The assistant and its replies",        home: "https://status.claude.com",        url: "https://status.claude.com/api/v2/summary.json" },
+             "TwiML US1", "Voice REST API US1"], quietMaintenance: true },
+    { name: "Claude",     note: "the assistant",            affects: "The assistant and its replies",        home: "https://status.claude.com",        url: "https://status.claude.com/api/v2/summary.json",
+      uses: ["Claude API (api.anthropic.com)"] },
     { name: "ChatGPT",    note: "the assistant",            affects: "Some assistant features",              home: "https://status.openai.com",        url: "https://status.openai.com/api/v2/summary.json" },
     { name: "LiveKit",    note: "huddles and voice",        affects: "Huddles and live voice",               home: "https://status.livekit.io",        url: "https://status.livekit.io/api/v2/summary.json" },
     { name: "Deepgram",   note: "transcription",            affects: "Turning speech into text",             home: "https://status.deepgram.com",      url: "https://status.deepgram.com/api/v2/summary.json" },
-    { name: "Sentry",     note: "error reporting",          affects: "Noticing errors — not causing them",   home: "https://status.sentry.io",         url: "https://status.sentry.io/api/v2/summary.json" },
+    { name: "Sentry",     note: "error reporting",          affects: "Noticing errors — not causing them",   home: "https://status.sentry.io",         url: "https://status.sentry.io/api/v2/summary.json",
+      uses: ["US Error Ingestion", "US Transaction Ingestion", "US Span Ingestion", "US Errors Alerting", "API", "Integration Pipeline"] },
     { name: "ElevenLabs", note: "voice synthesis",          affects: "Spoken replies",                       home: "https://status.elevenlabs.io",     url: "https://status.elevenlabs.io/api/v2/summary.json" },
     { name: "Dropbox",    note: "file sync",                affects: "Importing files from Dropbox",         home: "https://status.dropbox.com",       url: "https://status.dropbox.com/api/v2/summary.json" },
-    /* ⚠️ Google publishes an incident ARRAY, not a statuspage summary — handled by `kind`. */
-    { name: "Google",     note: "maps and sign-in",         affects: "Maps and Google sign-in",              home: "https://status.cloud.google.com",  url: "https://status.cloud.google.com/incidents.json", kind: "gcp" }
+    /* Postmark (SorryApp) and Higgsfield (Better Stack) publish real feeds that a browser may read —
+       read them, as the Outpost does, rather than only asking whether their API host answers. */
+    { name: "Postmark",   note: "email sending",            affects: "Sending and receiving email",          home: "https://status.postmarkapp.com",   url: "https://status.postmarkapp.com/api/v1/status", kind: "sorryapp" },
+    { name: "Higgsfield", note: "image and video gen",      affects: "Generating images and video",          home: "https://status.higgsfield.ai",     url: "https://status.higgsfield.ai/index.json", kind: "betterstack" },
+    /* ⚠️ Google publishes an incident ARRAY, not a statuspage summary — handled by `kind`. ⛔ The MAPS
+       PLATFORM feed, not Google Cloud's: we call geocoding and Street View, which the Cloud feed does
+       not cover, and any Cloud incident anywhere turned this row red. Scoped to the two products. */
+    { name: "Google Maps", note: "maps and Street View",    affects: "Dealer maps and Street View photos",   home: "https://status.cloud.google.com/maps-platform", url: "https://status.cloud.google.com/maps-platform/incidents.json", kind: "gcp",
+      uses: ["Geocoding API", "Street View Static API"] }
   ];
 
   /* ⚠️ No browser-readable status page. Listed so their absence is a stated fact rather than a
@@ -312,8 +323,8 @@
   /**
    * ⛔ THE ONES WITH NO PUBLIC STATUS PAGE — DERIVED, NOT GIVEN UP ON.
    *
-   * These nine are credentialed in `.env.example` and publish nothing a browser can read. Rather
-   * than nine grey "unknown" rows, each is PROBED DIRECTLY at the host Reef actually calls (hosts
+   * These three are credentialed in `.env.example` and publish nothing a browser can read. Rather
+   * than three grey "unknown" rows, each is PROBED DIRECTLY at the host Reef actually calls (hosts
    * read out of `src/`, not guessed).
    *
    * ⚠️ HOW IT WORKS, AND WHAT IT HONESTLY PROVES. `fetch(url, {mode:"no-cors"})` returns an OPAQUE
@@ -335,14 +346,9 @@
      and `src/lib/shipments/carriers/dhl.ts`). Probing the marketing site would report FedEx healthy
      while label creation was dead — a green row that means nothing. Derived from src/, 2026-11-12. */
   var PROBES = [
-    { name: "Postmark",        note: "email sending",       affects: "Sending and receiving email",       url: "https://api.postmarkapp.com/" },
-    { name: "Higgsfield",      note: "image and video gen", affects: "Generating images and video", url: "https://api.higgsfield.ai/" },
     { name: "Meta / Instagram", note: "social publishing",  affects: "Posting to Instagram and Facebook",  url: "https://graph.facebook.com/" },
     { name: "FedEx",           note: "shipping labels",     affects: "FedEx labels and rates",     url: "https://apis.fedex.com/" },
-    { name: "DHL",             note: "shipping labels",     affects: "DHL labels and rates",     url: "https://api-eu.dhl.com/" },
-    { name: "Pexels",          note: "stock imagery",       affects: "Searching stock photos",       url: "https://api.pexels.com/" },
-    { name: "Pixabay",         note: "stock imagery",       affects: "Searching stock photos",       url: "https://pixabay.com/" },
-    { name: "Freesound",       note: "sound effects",       affects: "Sound effects for video",       url: "https://freesound.org/" }
+    { name: "DHL",             note: "shipping labels",     affects: "DHL labels and rates",     url: "https://api-eu.dhl.com/" }
   ];
   /* Railway is deliberately absent: it HOSTS Reef, so the waihana.com check above is a better
      answer about Railway than probing railway.com would be. */
@@ -428,24 +434,46 @@
     return fetch(v.url, { cache: "no-store", signal: withTimeout(9000) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        /* Google: an array of incidents; `end` absent means still open. No indicator field, so
-           severity is inferred from whether anything is open at all. */
+        /* Google: an array of incidents; `end` absent means still open. No indicator field, so the
+           severity comes from `status_impact` of the open incidents that name a product we use —
+           the same rule as the Outpost's scopeGcp. */
         if (v.kind === "gcp") {
-          var openOnes = (Array.isArray(j) ? j : []).filter(function (i) { return !i.end; });
+          if (!Array.isArray(j)) throw new Error("not an incident array");
+          var openOnes = j.filter(function (i) { return !i.end; }).map(function (i) {
+            var prods = (i.affected_products || []).map(function (p) { return p.title; });
+            return {
+              name: i.external_desc || prods.join(", ") || "Google incident",
+              body: ((i.most_recent_update || {}).text || "").replace(/\s+/g, " ").trim(),
+              since: i.begin || null,
+              impact: i.status_impact === "SERVICE_OUTAGE" ? "major" : "minor",
+              mine: prods.some(function (t) { return (v.uses || []).indexOf(t) >= 0; })
+            };
+          });
+          var gOurs = openOnes.filter(function (i) { return i.mine; });
+          var gWorst = gOurs.some(function (i) { return i.impact === "major"; }) ? "major" : gOurs.length ? "minor" : "none";
           return {
-            v: v,
-            indicator: openOnes.length ? "major" : "none",
-            desc: openOnes.length ? "Incident open" : "All Systems Operational",
-            incidents: openOnes.slice(0, 2).map(function (i) {
-              return {
-                name: (i.affected_products || []).map(function (p) { return p.title; }).join(", ") || "Google Cloud incident",
-                body: (i.external_desc || "").replace(/\s+/g, " ").trim(),
-                since: i.begin || null,
-                impact: "major"
-              };
-            }),
-            other: []
+            v: v, indicator: gWorst,
+            desc: gWorst === "none" ? "Operational for what we use" : "Incident open",
+            scoped: (v.uses || []).length,
+            incidents: gOurs.slice(0, 3),
+            other: openOnes.filter(function (i) { return !i.mine; }).slice(0, 4)
           };
+        }
+        /* SorryApp (Postmark): `page.state`. It has no outage state, so `degraded` reads as major —
+           email is how customers hear from us. Same mapping as the Outpost's normaliseSorryApp. */
+        if (v.kind === "sorryapp") {
+          var pg = (j && j.page) || {};
+          var SA = { operational: "none", degraded: "major", "under-maintenance": "minor" };
+          if (!SA[pg.state]) throw new Error("unknown state");
+          return { v: v, indicator: SA[pg.state], desc: pg.state_text || "Operational", incidents: [], other: [] };
+        }
+        /* Better Stack (Higgsfield): `data.attributes.aggregate_state`. Same as normaliseBetterStack. */
+        if (v.kind === "betterstack") {
+          var bs = ((j && j.data) || {}).attributes || {};
+          var BS = { operational: "none", degraded: "minor", maintenance: "minor", downtime: "critical" };
+          if (!BS[bs.aggregate_state]) throw new Error("unknown state");
+          var BSD = { none: "Operational", minor: "Degraded", critical: "Down" };
+          return { v: v, indicator: BS[bs.aggregate_state], desc: BSD[BS[bs.aggregate_state]] || "Under maintenance", incidents: [], other: [] };
         }
         var st = (j && j.status) || {};
         var all = (j && j.incidents ? j.incidents : []).map(function (i) {
@@ -495,13 +523,17 @@
                      desc: (st.description || "Operational"),
                      drift: true, incidents: all.slice(0, 2), other: [] };
           }
-          var worst = "none";
-          mine.forEach(function (c) {
-            var i2 = COMP_IND[c.status] || "none";
-            if ((RANK[i2] || 0) > (RANK[worst] || 0)) worst = i2;
-          });
           var ours = all.filter(function (i) {
             return i.parts.some(function (n) { return v.uses.indexOf(n) >= 0; });
+          });
+          var namedByOurs = {};
+          ours.forEach(function (i) { i.parts.forEach(function (n) { namedByOurs[n] = true; }); });
+          var worst = "none";
+          mine.forEach(function (c) {
+            /* quietMaintenance: planned maintenance on a part no open incident names is not a problem. */
+            if (v.quietMaintenance && c.status === "under_maintenance" && !namedByOurs[c.name]) return;
+            var i2 = COMP_IND[c.status] || "none";
+            if ((RANK[i2] || 0) > (RANK[worst] || 0)) worst = i2;
           });
           var notOurs = all.filter(function (i) { return ours.indexOf(i) < 0; });
           return {
@@ -694,7 +726,7 @@
       bar.className = "bar warn";
     } else if (minor.length) {
       v.textContent = "Waihana is up.";
-      b.textContent = minor.map(function (r) { return r.v.name; }).join(", ") + " report minor issues. Nothing to do.";
+      b.textContent = minor.map(function (r) { return r.v.name; }).join(", ") + (minor.length === 1 ? " reports" : " report") + " minor issues. Nothing to do.";
       bar.className = "bar ok";
     } else {
       v.textContent = "All good.";

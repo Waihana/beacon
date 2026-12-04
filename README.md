@@ -18,8 +18,13 @@ be late.
 Public status endpoints (each sends `Access-Control-Allow-Origin: *`), plus a reachability check
 against the site itself.
 
-Two providers publish nothing a browser can read; the page lists them as unreadable rather than
-quietly omitting them.
+Three providers (Meta, FedEx, DHL) publish nothing a browser can read, so the page asks their API
+host directly and says "Answering", never "Operational". Railway hosts the site, so the site check
+answers for it.
+
+The provider list and the rules for reading each feed match Reef's Outpost
+(`src/lib/outpost/vendors.ts`): same vendors, same scoped components, same feed kinds. Change both
+together.
 
 ## Deploying
 
